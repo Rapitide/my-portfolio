@@ -93,9 +93,13 @@
         .note-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin-top: 20px; }
         .note-card { display: flex; min-height: 270px; flex-direction: column; padding: 24px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); text-decoration: none; transition: transform 170ms ease,background 170ms ease,border-color 170ms ease; }
         .note-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb,var(--accent) 56%,var(--line)); background: var(--raised); color: var(--text); }
-        .note-card-meta { display: flex; margin-bottom: 28px; align-items: center; justify-content: space-between; gap: 10px; }
+        .note-card-meta { display: flex; margin-bottom: 22px; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .note-tags,.article-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .note-tags { max-width: 76%; }
         .note-tag { padding: 5px 9px; border-radius: 999px; background: var(--soft); color: var(--accent); font-size: .73rem; font-weight: 750; }
-        .note-date { color: var(--muted); font-size: .78rem; }
+        .note-date { color: var(--muted); font-size: .86rem; white-space: nowrap; }
+        .note-cover { width: 100%; aspect-ratio: 16/9; margin: 0 0 18px; overflow: hidden; border-radius: 17px; background: var(--raised); }
+        .note-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
         .note-card h3 { margin-bottom: 10px; font-size: 1.23rem; letter-spacing: -.045em; line-height: 1.25; }
         .note-card p { margin-bottom: 24px; color: var(--muted); font-size: .9rem; }
         .note-card p:empty { display: none; }
@@ -113,11 +117,13 @@
         .article-wrap { width: min(760px,100%); margin-inline: auto; }
         .back-link { display: inline-flex; margin-bottom: 36px; color: var(--muted); font-size: .9rem; font-weight: 700; text-decoration: none; }
         .article-header { margin-bottom: 38px; }
+        .article-cover { width: 100%; aspect-ratio: 16/9; margin: 0 0 clamp(26px,5vw,42px); overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); }
+        .article-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
         .article-header h1 { margin: 17px 0 13px; font-size: clamp(2.6rem,7vw,5rem); font-weight: 820; letter-spacing: -.08em; line-height: 1.04; }
         .article-summary { max-width: 650px; margin-bottom: 20px; color: var(--muted); font-size: 1.13rem; }
-        .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted); font-size: .83rem; }
-        .article-body { padding-top: 30px; border-top: 1px solid var(--line); font: 1.12rem/1.9 ui-serif,Georgia,serif; }
-        .article-body p { margin-bottom: 1.35em; }
+        .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted); font-size: .875rem; }
+        .article-body { padding-top: 30px; border-top: 1px solid var(--line); font: 1.05rem/1.72 ui-rounded,"Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif; }
+        .article-body p { margin-bottom: 1em; }
         .article-body figure { margin: 1.8em 0; }
         .article-body img { display: block; max-width: 100%; height: auto; border-radius: 18px; }
         .article-body figcaption { margin-top: 9px; color: var(--muted); font: .85rem/1.5 ui-rounded,"Segoe UI",system-ui,sans-serif; }
@@ -147,7 +153,7 @@
             .note-card { min-height: 230px; }
             .site-footer { align-items: flex-start; flex-direction: column; }
             .article-view { padding-top: 30px; }
-            .article-body { font-size: 1.05rem; }
+            .article-body { font-size: 1rem; line-height: 1.7; }
         }
         @media (prefers-reduced-motion: reduce) {
             *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
@@ -205,13 +211,13 @@
                 <div class="section-heading"><div><span class="section-label">Ideas in progress</span><h2 id="notes-title">Working Notes</h2></div><p>Short essays on building, learning, and staying open to new connections.</p></div>
                 <div class="note-filters" role="group" aria-label="Filter notes by topic">
                     <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All notes</button>
-                    <button class="filter-button" type="button" data-filter="building" aria-pressed="false">Building</button>
-                    <button class="filter-button" type="button" data-filter="ideas" aria-pressed="false">Ideas</button>
+                    <button class="filter-button" type="button" data-filter="building" aria-pressed="false">#Building</button>
+                    <button class="filter-button" type="button" data-filter="ideas" aria-pressed="false">#Ideas</button>
                 </div>
                 <div class="note-grid" id="note-grid">
-                    <a class="note-card" href="#post-small-things" data-category="building"><div class="note-card-meta"><span class="note-tag">Building</span><time class="note-date" datetime="2026-09-07">Sep 7, 2026</time></div><h3>Why I Keep Making Small Things</h3><p>A small version is often the fastest way to discover what the idea really is.</p><span class="note-read">Read note</span></a>
-                    <a class="note-card" href="#post-melink" data-category="building"><div class="note-card-meta"><span class="note-tag">Building</span><time class="note-date" datetime="2026-09-07">Sep 7, 2026</time></div><h3>Building MeLink at Saitama University</h3><p>Notes from building an app for students and learning from the people who use it.</p><span class="note-read">Read note</span></a>
-                    <a class="note-card" href="#post-wide-curiosity" data-category="ideas"><div class="note-card-meta"><span class="note-tag">Ideas</span><time class="note-date" datetime="2026-09-07">Sep 7, 2026</time></div><h3>A Wide Curiosity</h3><p>Why language, psychology, software, games, music, video, and 3D graphics share the same notebook.</p><span class="note-read">Read note</span></a>
+                    <a class="note-card" href="#post-small-things" data-category="building"><div class="note-card-meta"><span class="note-tag">#Building</span><time class="note-date" datetime="2026-09-07">2026/09/07</time></div><h3>Why I Keep Making Small Things</h3><p>A small version is often the fastest way to discover what the idea really is.</p><span class="note-read">Read note</span></a>
+                    <a class="note-card" href="#post-melink" data-category="building"><div class="note-card-meta"><span class="note-tag">#Building</span><time class="note-date" datetime="2026-09-07">2026/09/07</time></div><h3>Building MeLink at Saitama University</h3><p>Notes from building an app for students and learning from the people who use it.</p><span class="note-read">Read note</span></a>
+                    <a class="note-card" href="#post-wide-curiosity" data-category="ideas"><div class="note-card-meta"><span class="note-tag">#Ideas</span><time class="note-date" datetime="2026-09-07">2026/09/07</time></div><h3>A Wide Curiosity</h3><p>Why language, psychology, software, games, music, video, and 3D graphics share the same notebook.</p><span class="note-read">Read note</span></a>
                 </div>
                 <p class="notes-footer" id="notes-empty" hidden>No public notes yet.</p>
                 <p class="notes-footer">New notes will appear here as I write them.</p>
@@ -227,15 +233,15 @@
 
         <div id="dynamic-articles"></div>
         <article class="article-view" id="post-small-things" data-post hidden aria-labelledby="post-small-things-title"><div class="article-wrap">
-            <a class="back-link" href="#notes">Back to Working Notes</a><header class="article-header"><span class="section-label">Building</span><h1 id="post-small-things-title" tabindex="-1">Why I Keep Making Small Things</h1><p class="article-summary">A small version is often the fastest way to discover what the idea really is.</p><div class="article-meta"><time datetime="2026-09-07">Sep 7, 2026</time><span>3 min read</span></div></header>
+            <a class="back-link" href="#notes">Back to Working Notes</a><header class="article-header"><span class="section-label">#Building</span><h1 id="post-small-things-title" tabindex="-1">Why I Keep Making Small Things</h1><p class="article-summary">A small version is often the fastest way to discover what the idea really is.</p><div class="article-meta"><time datetime="2026-09-07">2026/09/07</time><span>3 min read</span></div></header>
             <div class="article-body"><p>A finished small thing teaches me more than a perfect plan that never becomes real. Once an idea exists, even in a rough form, it can answer questions that thinking alone cannot.</p><p>I try to make the smallest version that can be used, observed, and changed. The result is rarely the final shape, but it gives the next decision something solid to stand on.</p><p>That is how I want to keep learning: by making, noticing, and making again.</p></div>
         </div></article>
         <article class="article-view" id="post-melink" data-post hidden aria-labelledby="post-melink-title"><div class="article-wrap">
-            <a class="back-link" href="#notes">Back to Working Notes</a><header class="article-header"><span class="section-label">Building</span><h1 id="post-melink-title" tabindex="-1">Building MeLink at Saitama University</h1><p class="article-summary">Notes from working on an app for students in the community around me.</p><div class="article-meta"><time datetime="2026-09-07">Sep 7, 2026</time><span>3 min read</span></div></header>
+            <a class="back-link" href="#notes">Back to Working Notes</a><header class="article-header"><span class="section-label">#Building</span><h1 id="post-melink-title" tabindex="-1">Building MeLink at Saitama University</h1><p class="article-summary">Notes from working on an app for students in the community around me.</p><div class="article-meta"><time datetime="2026-09-07">2026/09/07</time><span>3 min read</span></div></header>
             <div class="article-body"><p>These days I am developing <a href="https://melink.info" target="_blank" rel="noreferrer">MeLink</a>, an app for students at Saitama University. It is a chance to work on something close to my everyday life and the people around me.</p><p>Building for a familiar community makes small details matter. A short conversation, a confusing screen, or a useful shortcut can all change what the product should become.</p><p>I am still learning what MeLink can be, one release and one observation at a time.</p></div>
         </div></article>
         <article class="article-view" id="post-wide-curiosity" data-post hidden aria-labelledby="post-wide-curiosity-title"><div class="article-wrap">
-            <a class="back-link" href="#notes">Back to Working Notes</a><header class="article-header"><span class="section-label">Ideas</span><h1 id="post-wide-curiosity-title" tabindex="-1">A Wide Curiosity</h1><p class="article-summary">The unexpected connections between the things I like to learn.</p><div class="article-meta"><time datetime="2026-09-07">Sep 7, 2026</time><span>2 min read</span></div></header>
+            <a class="back-link" href="#notes">Back to Working Notes</a><header class="article-header"><span class="section-label">#Ideas</span><h1 id="post-wide-curiosity-title" tabindex="-1">A Wide Curiosity</h1><p class="article-summary">The unexpected connections between the things I like to learn.</p><div class="article-meta"><time datetime="2026-09-07">2026/09/07</time><span>2 min read</span></div></header>
             <div class="article-body"><p>I like moving between language, psychology, software, games, music, video, and 3D graphics. They look like different subjects, but each one changes how I notice people, systems, and possibilities.</p><p>Changing mediums is a useful way to change my thinking. A problem that feels abstract in code can become clear through an image, a sound, or a conversation.</p><p>I want to keep that curiosity wide enough for unexpected connections to appear.</p></div>
         </div></article>
     </main>
@@ -285,6 +291,8 @@
 
             const safeSlug = (value) => String(value || "note").normalize("NFKD").toLowerCase()
                 .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "note";
+            const normalizeTag = (value) => String(value || "").replace(/^#+/, "").trim();
+            const tagLabel = (value) => `#${normalizeTag(value)}`;
             const safeUrl = (value) => {
                 try {
                     const url = new URL(value);
@@ -293,8 +301,11 @@
             };
             const plainDate = (value) => {
                 if (!value) return "";
+                const isoDate = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+                if (isoDate) return `${isoDate[1]}/${isoDate[2]}/${isoDate[3]}`;
                 const date = new Date(value);
-                return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric" }).format(date);
+                if (Number.isNaN(date.getTime())) return "";
+                return `${date.getUTCFullYear()}/${String(date.getUTCMonth() + 1).padStart(2, "0")}/${String(date.getUTCDate()).padStart(2, "0")}`;
             };
 
             const renderRichText = (parent, runs = []) => {
@@ -375,17 +386,31 @@
                 const wrap = document.createElement("div"); wrap.className = "article-wrap";
                 const back = document.createElement("a"); back.className = "back-link"; back.href = "#notes"; back.textContent = "Back to Working Notes";
                 const header = document.createElement("header"); header.className = "article-header";
-                const tag = document.createElement("span"); tag.className = "section-label"; tag.textContent = post.tags?.[0] || "Note";
+                const tags = (post.tags || []).map(normalizeTag).filter(Boolean);
+                const tagList = document.createElement("div"); tagList.className = "article-tags"; tagList.setAttribute("aria-label", "Tags");
+                (tags.length ? tags : ["Note"]).forEach((name) => {
+                    const tag = document.createElement("span"); tag.className = "note-tag"; tag.textContent = tags.length ? tagLabel(name) : name;
+                    tagList.append(tag);
+                });
                 const title = document.createElement("h1"); title.id = `${article.id}-title`; title.tabIndex = -1; title.textContent = post.title;
                 const summary = document.createElement("p"); summary.className = "article-summary"; summary.textContent = post.summary || "";
                 summary.hidden = !post.summary;
                 const meta = document.createElement("div"); meta.className = "article-meta";
                 const date = document.createElement("time"); date.dateTime = post.date || ""; date.textContent = plainDate(post.date);
                 const readTime = document.createElement("span"); readTime.textContent = `${Math.max(1, Math.ceil((post.wordCount || 150) / 220))} min read`;
-                meta.append(date, readTime); header.append(tag, title, summary, meta);
+                meta.append(date, readTime); header.append(tagList, title, summary, meta);
+                const coverUrl = safeUrl(post.coverUrl || post.cover || "");
+                let cover = null;
+                if (coverUrl && coverUrl.startsWith("https:")) {
+                    cover = document.createElement("figure"); cover.className = "article-cover";
+                    const image = document.createElement("img"); image.src = coverUrl; image.alt = `${post.title} cover`; image.loading = "eager"; image.decoding = "async";
+                    cover.append(image);
+                }
                 const body = document.createElement("div"); body.className = "article-body";
                 renderBlocks(body, post.blocks || []);
-                wrap.append(back, header, body); article.append(wrap);
+                if (cover) wrap.append(back, cover, header, body);
+                else wrap.append(back, header, body);
+                article.append(wrap);
                 return article;
             };
 
@@ -407,14 +432,14 @@
                 options.forEach((option, index) => {
                     const button = document.createElement("button");
                     button.className = "filter-button"; button.type = "button"; button.dataset.filter = option.id;
-                    button.setAttribute("aria-pressed", String(index === 0)); button.textContent = option.label;
+                    button.setAttribute("aria-pressed", String(index === 0)); button.textContent = index === 0 ? option.label : tagLabel(option.label);
                     button.addEventListener("click", () => applyFilter(button));
                     noteFilters.append(button);
                 });
             };
 
             const renderNotionPosts = (items) => {
-                const uniqueTags = [...new Set(items.flatMap((post) => post.tags || []).filter(Boolean))];
+                const uniqueTags = [...new Set(items.flatMap((post) => post.tags || []).map(normalizeTag).filter(Boolean))];
                 const tagLabels = uniqueTags.length ? uniqueTags : ["Notes"];
                 renderFilters(tagLabels);
                 noteGrid.replaceChildren();
@@ -425,16 +450,24 @@
                     if (slugsSeen.has(slug)) slug = `${slug}-${String(post.id || "").slice(0, 6)}`;
                     slugsSeen.add(slug);
                     notionPosts.set(slug, post);
-                    const tags = post.tags?.length ? post.tags : ["Notes"];
+                    const tags = (post.tags || []).map(normalizeTag).filter(Boolean);
+                    if (!tags.length) tags.push("Notes");
                     const card = document.createElement("a"); card.className = "note-card"; card.href = `#post-${slug}`;
                     card.dataset.categories = tags.map(safeSlug).join("|");
                     const cardMeta = document.createElement("div"); cardMeta.className = "note-card-meta";
-                    const tag = document.createElement("span"); tag.className = "note-tag"; tag.textContent = tags[0];
+                    const tagList = document.createElement("div"); tagList.className = "note-tags"; tagList.setAttribute("aria-label", "Tags");
+                    tags.forEach((name) => { const tag = document.createElement("span"); tag.className = "note-tag"; tag.textContent = tagLabel(name); tagList.append(tag); });
                     const date = document.createElement("time"); date.className = "note-date"; date.dateTime = post.date || ""; date.textContent = plainDate(post.date);
-                    cardMeta.append(tag, date);
+                    cardMeta.append(tagList, date);
                     const title = document.createElement("h3"); title.textContent = post.title;
                     const summary = document.createElement("p"); summary.textContent = post.summary || "";
                     const read = document.createElement("span"); read.className = "note-read"; read.textContent = "Read note";
+                    const coverUrl = safeUrl(post.coverUrl || post.cover || "");
+                    if (coverUrl && coverUrl.startsWith("https:")) {
+                        const cover = document.createElement("div"); cover.className = "note-cover";
+                        const image = document.createElement("img"); image.src = coverUrl; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+                        cover.append(image); card.append(cover);
+                    }
                     card.append(cardMeta, title, summary, read); noteGrid.append(card);
                 });
                 postViews.forEach((post) => post.remove());

@@ -38,6 +38,9 @@ function pageMetadata(page, fields) {
     const tags = Array.isArray(rawTags)
         ? rawTags.map((item) => item.name || item.plain_text || "").filter(Boolean)
         : rawTags?.name ? [rawTags.name] : [];
+    const coverFiles = fields.cover ? properties[fields.cover]?.files || [] : [];
+    const coverFile = Array.isArray(coverFiles) ? coverFiles.find((file) => file.type === "external" || file.type === "file") : null;
+    const coverUrl = page.cover?.external?.url || page.cover?.file?.url || coverFile?.external?.url || coverFile?.file?.url || "";
 
     return {
         id: page.id,
@@ -46,6 +49,7 @@ function pageMetadata(page, fields) {
         summary: fields.summary ? propertyText(properties[fields.summary]) : "",
         date: (fields.date && properties[fields.date]?.date?.start) || page.created_time || "",
         tags,
+        coverUrl,
     };
 }
 
@@ -144,7 +148,7 @@ async function blockChildren(blockId, token, depth = 0) {
 }
 
 export default async function handler(req, res) {
-    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15, stale-while-revalidate=45");
     res.setHeader("X-Content-Type-Options", "nosniff");
     if (req.method !== "GET") {
         res.setHeader("Allow", "GET");
@@ -177,6 +181,7 @@ export default async function handler(req, res) {
             tags: propertyByName(properties, process.env.NOTION_TAGS_PROPERTY, ["Tags", "Tag", "タグ"], null)?.[0],
             summary: propertyByName(properties, process.env.NOTION_SUMMARY_PROPERTY, ["Summary", "Excerpt", "Description", "概要"], "rich_text")?.[0],
             date: propertyByName(properties, process.env.NOTION_DATE_PROPERTY, ["Published Date", "Date", "公開日"], "date")?.[0],
+            cover: propertyByName(properties, process.env.NOTION_COVER_PROPERTY, ["Cover", "Hero image", "表紙", "カバー"], "files")?.[0],
         };
 
         const pages = await queryPublishedPages(dataSourceId, token, publication.filter);
