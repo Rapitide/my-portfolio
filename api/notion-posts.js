@@ -105,16 +105,43 @@ async function queryPublishedPages(dataSourceId, token, filter) {
     return pages;
 }
 
-function richTextRuns(block, type) {
-    const detail = block[type] || {};
-    return (detail.rich_text || detail.caption || []).map((run) => ({
-        text: run.plain_text || run.text?.content || "",
-        href: run.href || run.text?.link?.url || null,
-        annotations: run.annotations || {},
-    }));
+function convertRuns(runs = []) {
+    return runs.map((run) => {
+        const item = {
+            text: run.plain_text || run.text?.content || "",
+            href: run.href || run.text?.link?.url || null,
+            annotations: run.annotations || {},
+        };
+        if (run.type === "mention" && run.mention) {
+            const mention = run.mention;
+            item.mention = { type: mention.type };
+            if (mention.type === "link_mention") {
+                const link = mention.link_mention || {};
+                item.href = link.href || item.href;
+                item.mention.title = link.title || "";
+                item.mention.iconUrl = link.icon_url || "";
+                item.mention.provider = link.link_provider || "";
+            } else if (mention.type === "link_preview") {
+                item.href = mention.link_preview?.url || item.href;
+            } else if (mention.type === "page" || mention.type === "database") {
+                item.mention.icon = "📄";
+            }
+        }
+        if (run.type === "equation") item.text = run.equation?.expression || item.text;
+        return item;
+    });
 }
 
-async function blockChildren(blockId, token, depth = 0) {
+function richTextRuns(block, type) {
+    const detail = block[type] || {};
+    return convertRuns(detail.rich_text || detail.caption || []);
+}
+
+function fileUrl(detail = {}) {
+    return detail.external?.url || detail.file?.url || detail.url || "";
+}
+
+async function fetchAllChildren(blockId, token) {
     const blocks = [];
     let cursor;
     for (let page = 0; page < 5; page += 1) {
@@ -125,26 +152,149 @@ async function blockChildren(blockId, token, depth = 0) {
         if (!result.has_more || !result.next_cursor) break;
         cursor = result.next_cursor;
     }
+    return blocks;
+}
 
-    const supportedNested = new Set(["bulleted_list_item", "numbered_list_item", "toggle", "quote", "callout"]);
+const NESTED_TYPES = new Set([
+    "bulleted_list_item", "numbered_list_item", "to_do", "toggle", "quote", "callout",
+    "heading_1", "heading_2", "heading_3", "column_list", "column", "synced_block", "paragraph",
+]);
+
+async function blockChildren(blockId, token, depth = 0) {
+    const blocks = await fetchAllChildren(blockId, token);
     const output = [];
     for (const block of blocks.slice(0, 300)) {
         const type = block.type;
+        const detail = block[type] || {};
         const item = { type, richText: richTextRuns(block, type), text: "" };
         item.text = item.richText.map((run) => run.text).join("");
-        if (type === "code") item.text = item.richText.map((run) => run.text).join("");
+        if (detail.color && detail.color !== "default") item.color = detail.color;
         if (type === "image") {
-            const image = block.image || {};
-            item.url = image.external?.url || image.file?.url || "";
-            item.caption = (image.caption || []).map((run) => run.plain_text || "").join("");
+            item.url = fileUrl(detail);
+            item.caption = (detail.caption || []).map((run) => run.plain_text || "").join("");
         }
-        if (type === "code") item.language = block.code?.language || "plain text";
-        if (block.has_children && depth < 2 && supportedNested.has(type)) {
+        if (type === "code") item.language = detail.language || "plain text";
+        if (type === "to_do") item.checked = Boolean(detail.checked);
+        if (type === "callout") item.icon = detail.icon?.emoji || detail.icon?.external?.url || detail.icon?.file?.url || "";
+        if (/^heading_/.test(type)) item.toggleable = Boolean(detail.is_toggleable);
+        if (["bookmark", "link_preview", "embed", "video", "audio", "pdf", "file"].includes(type)) {
+            item.url = fileUrl(detail);
+            item.caption = convertRuns(detail.caption || []);
+            if (type === "file" || type === "pdf") item.name = detail.name || "";
+        }
+        if (type === "equation") item.text = detail.expression || "";
+        if (type === "table" && block.has_children) {
+            const rows = await fetchAllChildren(block.id, token);
+            item.hasColumnHeader = Boolean(detail.has_column_header);
+            item.hasRowHeader = Boolean(detail.has_row_header);
+            item.rows = rows
+                .filter((row) => row.type === "table_row")
+                .map((row) => (row.table_row?.cells || []).map((cell) => convertRuns(cell)));
+            item.text = item.rows.flat().flat().map((run) => run.text).join(" ");
+        } else if (block.has_children && depth < 3 && NESTED_TYPES.has(type)) {
             item.children = await blockChildren(block.id, token, depth + 1);
         }
         output.push(item);
     }
     return output;
+}
+
+const decodeEntities = (value = "") => value
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .trim();
+
+function tagAttributes(tag) {
+    const attributes = {};
+    for (const match of tag.matchAll(/([a-zA-Z:-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
+        attributes[match[1].toLowerCase()] = match[3] ?? match[4] ?? match[5] ?? "";
+    }
+    return attributes;
+}
+
+async function linkMetadata(rawUrl) {
+    let url;
+    try { url = new URL(rawUrl); } catch (_) { return null; }
+    if (!["http:", "https:"].includes(url.protocol)) return null;
+    try {
+        const response = await fetch(url.href, {
+            redirect: "follow",
+            headers: { "User-Agent": "Mozilla/5.0 (compatible; rptied-blog-preview/1.0)", Accept: "text/html,application/xhtml+xml" },
+            signal: AbortSignal.timeout(3500),
+        });
+        const finalUrl = response.url || url.href;
+        if (!response.ok || !/html/i.test(response.headers.get("content-type") || "")) return { finalUrl };
+        const html = (await response.text()).slice(0, 400000);
+        const head = html.split(/<\/head>/i)[0];
+        const meta = {};
+        for (const match of head.matchAll(/<meta\b[^>]*>/gi)) {
+            const attributes = tagAttributes(match[0]);
+            const key = (attributes.property || attributes.name || "").toLowerCase();
+            if (key && attributes.content && !meta[key]) meta[key] = decodeEntities(attributes.content);
+        }
+        let icon = "";
+        for (const match of head.matchAll(/<link\b[^>]*>/gi)) {
+            const attributes = tagAttributes(match[0]);
+            const rel = (attributes.rel || "").toLowerCase();
+            if (attributes.href && /(^|\s)(icon|apple-touch-icon)(\s|$)/.test(rel)) {
+                icon = attributes.href;
+                if (/apple-touch-icon/.test(rel)) break;
+            }
+        }
+        const absolute = (value) => { try { return value ? new URL(value, finalUrl).href : ""; } catch (_) { return ""; } };
+        const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1] || "";
+        return {
+            finalUrl,
+            title: meta["og:title"] || meta["twitter:title"] || decodeEntities(titleTag),
+            description: meta["og:description"] || meta["twitter:description"] || meta.description || "",
+            image: absolute(meta["og:image"] || meta["og:image:url"] || meta["twitter:image"]),
+            icon: absolute(icon) || absolute("/favicon.ico"),
+            siteName: meta["og:site_name"] || "",
+        };
+    } catch (_) {
+        return null;
+    }
+}
+
+function standaloneLink(item) {
+    if (item.type !== "paragraph") return null;
+    const runs = (item.richText || []).filter((run) => run.text.trim() || run.mention);
+    return runs.length === 1 && runs[0].href ? runs[0] : null;
+}
+
+async function enrichLinks(blocks) {
+    const cards = [];
+    const inlineLinks = [];
+    const visit = (items = []) => items.forEach((item) => {
+        if ((item.type === "bookmark" || item.type === "link_preview" || item.type === "embed") && item.url) cards.push(item);
+        const single = standaloneLink(item);
+        if (single && !single.mention?.iconUrl) inlineLinks.push(single);
+        (item.richText || []).forEach((run) => {
+            if (run.mention?.type === "link_mention" && !run.mention.iconUrl && run !== single) inlineLinks.push(run);
+        });
+        if (item.children) visit(item.children);
+    });
+    visit(blocks);
+    await Promise.all([
+        ...cards.slice(0, 30).map(async (item) => {
+            const metadata = await linkMetadata(item.url);
+            if (metadata) item.preview = metadata;
+        }),
+        ...inlineLinks.slice(0, 80).map(async (run) => {
+            const metadata = await linkMetadata(run.href);
+            if (!metadata) return;
+            run.iconUrl = metadata.icon || "";
+            run.finalUrl = metadata.finalUrl || "";
+        }),
+    ]);
+    const visitStandalone = (items = []) => items.forEach((item) => {
+        const single = standaloneLink(item);
+        if (single) item.standaloneLink = true;
+        if (item.children) visitStandalone(item.children);
+    });
+    visitStandalone(blocks);
 }
 
 export default async function handler(req, res) {
@@ -199,6 +349,9 @@ export default async function handler(req, res) {
             );
             if (!post) return res.status(404).json({ error: "post_not_found" });
             const blocks = await blockChildren(post.id, token);
+            await enrichLinks(blocks);
+            // Article bodies fetch link previews, so cache them a little longer than the post list.
+            res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
             const wordCount = blocks.reduce((count, block) => count + (block.text || "").split(/\s+/).filter(Boolean).length, 0);
             return res.status(200).json({ configured: true, post: { ...post, blocks, wordCount } });
         }
